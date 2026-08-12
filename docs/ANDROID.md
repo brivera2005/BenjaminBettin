@@ -41,8 +41,8 @@ Every tagged release builds an APK in GitHub Actions.
 
 ```json
 {
-  "versionName": "1.0.1",
-  "versionCode": 2
+ "versionName": "1.0.1",
+ "versionCode": 2
 }
 ```
 
@@ -57,7 +57,7 @@ git push origin main --tags
 
 3. Open **GitHub → Releases** and download `bettin-release.apk`.
 
-4. Open the app on your phone — if a newer release exists later, you'll see an **Install update** banner.
+4. Open the app on your phone - if a newer release exists later, you'll see an **Install update** banner.
 
 ### Tag naming
 
@@ -80,6 +80,6 @@ Debug APKs are fine for personal use. For a polished sideload build:
 
 ## Troubleshooting
 
-- **White screen** — confirm the Cloudflare URL loads in Chrome on your phone.
-- **Update won't install** — Settings → Apps → Bettin' → Install unknown apps → Allow.
-- **Plugin errors after pull** — run `npm run mobile:sync` again.
+- **White screen** - confirm the Cloudflare URL loads in Chrome on your phone.
+- **Update won't install** - Settings → Apps → Bettin' → Install unknown apps → Allow.
+- **Plugin errors after pull** - run `npm run mobile:sync` again.

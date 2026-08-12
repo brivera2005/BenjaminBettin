@@ -1,6 +1,6 @@
 # Premium ($9.99 one-time)
 
-Premium is **planned, not wired yet**. Sideloaded APKs cannot use Google Play Billing — use one of these instead.
+Premium is **planned, not wired yet**. Sideloaded APKs cannot use Google Play Billing - use one of these instead.
 
 ## Recommended: Stripe Payment Link + license flag
 
@@ -40,7 +40,7 @@ Then poll `/api/auth/me` after return.
 
 ## Alternative: Lemon Squeezy
 
-Similar to Stripe — hosted checkout + webhook. Good if you want license keys emailed automatically.
+Similar to Stripe - hosted checkout + webhook. Good if you want license keys emailed automatically.
 
 ## Alternative: Manual license key
 
@@ -51,7 +51,7 @@ Simplest for solo use:
 
 ## Pricing note
 
-**$9.99 one-time** is fair for a personal power tool. Consider **$4.99** if you want more conversions, or **$14.99** if you add pro analytics later. One-time beats subscription for bet trackers — people hate another monthly sub.
+**$9.99 one-time** is fair for a personal power tool. Consider **$4.99** if you want more conversions, or **$14.99** if you add pro analytics later. One-time beats subscription for bet trackers - people hate another monthly sub.
 
 ## Play Store path (future)
 

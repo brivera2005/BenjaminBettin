@@ -13,8 +13,8 @@ Works in sideloaded APKs (no Play Store required). Good fit for a free tier with
 1. Go to [admob.google.com](https://admob.google.com).
 2. Add an app → **Android** → package name: `com.benjaminbettin.app`.
 3. Create ad units:
-   - **Banner** (bottom of Bets tab)
-   - Optional **Interstitial** (after every N bet saves — use sparingly)
+ - **Banner** (bottom of Bets tab)
+ - Optional **Interstitial** (after every N bet saves - use sparingly)
 
 ### 2. Install Capacitor AdMob plugin
 
