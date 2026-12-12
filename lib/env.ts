@@ -17,6 +17,8 @@ export async function getBindings(): Promise<CloudflareEnv> {
       STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY ?? '',
       STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET ?? '',
       STRIPE_PREMIUM_PRICE_ID: process.env.STRIPE_PREMIUM_PRICE_ID ?? '',
+      UNIT_SIZE: process.env.UNIT_SIZE ?? '20',
+      SYNC_SECRET: process.env.SYNC_SECRET ?? '',
     };
   }
 }

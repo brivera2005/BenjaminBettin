@@ -58,7 +58,7 @@ export function RunningTotalBanner({
  <button
  type="button"
  onClick={toggleUnits}
- title={units ? 'Show dollars' : 'Show units ($10 per unit)'}
+ title={units ? 'Show dollars' : 'Show units'}
  className={clsx(
  'rounded px-0.5 text-base font-semibold tabular-nums leading-none transition hover:opacity-80 active:scale-[0.98] sm:text-lg',
  isPositive && 'text-emerald-600 dark:text-emerald-400',

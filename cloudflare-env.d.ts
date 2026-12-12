@@ -10,4 +10,6 @@ interface CloudflareEnv {
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   STRIPE_PREMIUM_PRICE_ID?: string;
+  UNIT_SIZE?: string;
+  SYNC_SECRET?: string;
 }

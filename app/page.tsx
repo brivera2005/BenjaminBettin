@@ -1,5 +1,9 @@
-import BetTracker from '@/components/BetTracker';
+import { Scoreboard } from '@/components/Scoreboard';
+import { getPublicScoreboard } from '@/lib/scoreboard';
 
-export default function Home() {
-  return <BetTracker />;
+export const dynamic = 'force-dynamic';
+
+export default async function Home() {
+  const board = await getPublicScoreboard();
+  return <Scoreboard initial={board} />;
 }

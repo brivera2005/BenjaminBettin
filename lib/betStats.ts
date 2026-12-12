@@ -38,9 +38,9 @@ export function computeOverallStats(bets: Bet[]): OverallStats {
     if (bet.outcome === 'win') wins += 1;
     else if (bet.outcome === 'loss') losses += 1;
     else if (bet.outcome === 'push') pushes += 1;
-    else pending += 1;
+    else if (bet.outcome !== 'void') pending += 1;
 
-    if (bet.outcome !== 'pending') {
+    if (bet.outcome !== 'pending' && bet.outcome !== 'void') {
       profit += calculateBetResult(bet.wager, bet.odds, bet.outcome);
       totalWagered += bet.wager;
     }
