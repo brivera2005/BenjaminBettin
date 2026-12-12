@@ -8,34 +8,51 @@ export const dynamic = 'force-dynamic';
 
 const MAX_BYTES = 1_500_000;
 
+// The one-click bookmarklet runs on the BetUS site, so allow only that origin.
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': 'https://www.betus.com.pa',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+  'Access-Control-Max-Age': '86400',
+  Vary: 'Origin',
+};
+
+function json(body: unknown, status = 200) {
+  return NextResponse.json(body, { status, headers: CORS_HEADERS });
+}
+
+export async function OPTIONS() {
+  return new Response(null, { status: 204, headers: CORS_HEADERS });
+}
+
 export async function POST(request: Request) {
   const { SYNC_SECRET } = await getBindings();
   const auth = await bearerMatchesSecret(request.headers.get('authorization'), SYNC_SECRET);
   if (auth === 'unconfigured') {
-    return NextResponse.json({ error: 'Sync is not configured' }, { status: 503 });
+    return json({ error: 'Sync is not configured' }, 503);
   }
   if (auth === 'unauthorized') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return json({ error: 'Unauthorized' }, 401);
   }
 
   const length = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(length) && length > MAX_BYTES) {
-    return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
+    return json({ error: 'Payload too large' }, 413);
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+    return json({ error: 'Invalid JSON' }, 400);
   }
 
   const wagers = extractBetusWagers(body);
   if (!wagers) {
-    return NextResponse.json({ error: 'Expected a wagers array' }, { status: 400 });
+    return json({ error: 'Expected a wagers array' }, 400);
   }
   if (wagers.length > wagerLimit()) {
-    return NextResponse.json({ error: 'Too many wagers' }, { status: 413 });
+    return json({ error: 'Too many wagers' }, 413);
   }
 
   try {
@@ -53,7 +70,7 @@ export async function POST(request: Request) {
         skipped: plan.skipped,
       })
     );
-    return NextResponse.json({
+    return json({
       ok: true,
       received: plan.received,
       inserted: plan.inserted,
@@ -69,6 +86,6 @@ export async function POST(request: Request) {
         message: err instanceof Error ? err.message : 'unknown',
       })
     );
-    return NextResponse.json({ error: 'Sync failed' }, { status: 500 });
+    return json({ error: 'Sync failed' }, 500);
   }
 }
