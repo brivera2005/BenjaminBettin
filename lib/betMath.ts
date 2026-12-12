@@ -28,7 +28,7 @@ export function calculateBetResult(
   odds: string,
   outcome: BetOutcome
 ): number {
-  if (outcome === 'pending' || outcome === 'push') return 0;
+  if (outcome === 'pending' || outcome === 'push' || outcome === 'void') return 0;
   if (outcome === 'loss') return -Math.abs(wager);
 
   const americanOdds = parseAmericanOdds(odds);
@@ -55,10 +55,10 @@ export function formatCurrency(value: number): string {
   return `${sign}$${Math.abs(value).toFixed(2)}`;
 }
 
-export const UNIT_SIZE = 10;
+export const UNIT_SIZE = 20;
 
 export function dollarsToUnits(dollars: number): number {
-  return Math.round(dollars / UNIT_SIZE);
+  return Math.round((dollars / UNIT_SIZE) * 100) / 100;
 }
 
 export function unitsToDollars(units: number): number {
@@ -70,9 +70,9 @@ export type MoneyDisplayMode = 'dollars' | 'units';
 export function formatMoney(value: number, mode: MoneyDisplayMode): string {
   if (mode === 'units') {
     const units = dollarsToUnits(value);
-    if (units === 0) return '0u';
+    if (units === 0) return '0.00u';
     const sign = value > 0 ? '+' : value < 0 ? '-' : '';
-    return `${sign}${Math.abs(units)}u`;
+    return `${sign}${Math.abs(units).toFixed(2)}u`;
   }
   return formatCurrency(value);
 }
@@ -86,7 +86,7 @@ export function formatRunningTotal(value: number, mode: MoneyDisplayMode = 'doll
 }
 
 export function formatWager(value: number, mode: MoneyDisplayMode): string {
-  if (mode === 'units') return `${dollarsToUnits(value)}u`;
+  if (mode === 'units') return `${Math.abs(dollarsToUnits(value)).toFixed(2)}u`;
   return `$${value}`;
 }
 
@@ -98,6 +98,8 @@ export function outcomeLabel(outcome: BetOutcome): string {
       return 'Loss';
     case 'push':
       return 'Push';
+    case 'void':
+      return 'Void';
     default:
       return 'Pending';
   }
@@ -144,9 +146,9 @@ export function computeMonthSummaries(
     if (bet.outcome === 'win') existing.wins += 1;
     else if (bet.outcome === 'loss') existing.losses += 1;
     else if (bet.outcome === 'push') existing.pushes += 1;
-    else existing.pending += 1;
+    else if (bet.outcome !== 'void') existing.pending += 1;
 
-    if (bet.outcome !== 'pending') {
+    if (bet.outcome !== 'pending' && bet.outcome !== 'void') {
       existing.profit += calculateBetResult(bet.wager, bet.odds, bet.outcome);
     }
 

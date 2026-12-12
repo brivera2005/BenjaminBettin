@@ -1,4 +1,4 @@
-export type BetOutcome = 'win' | 'loss' | 'push' | 'pending';
+export type BetOutcome = 'win' | 'loss' | 'push' | 'pending' | 'void';
 
 export interface User {
  id: string;

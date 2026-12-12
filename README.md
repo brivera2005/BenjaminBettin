@@ -1,177 +1,83 @@
-# Bettin' - Sports Bet Tracker
+# Benjamin Bettin'
 
-**Live app:** https://benjamin-bettin.brivera2005.workers.dev 
-**Android:** sideload APK via [GitHub Releases](https://github.com/brivera2005/BenjaminBettin/releases) (see [docs/ANDROID.md](docs/ANDROID.md))
+**Live board:** [benjaminbettin.edgerushodds.com](https://benjaminbettin.edgerushodds.com)  
+**workers.dev:** [benjamin-bettin.brivera2005.workers.dev](https://benjamin-bettin.brivera2005.workers.dev)
 
-A fast, dark-mode bet tracker built for logging slips in seconds - compact rows, week pagination, auto-grade, and unit view for bankroll nerds.
+Public, read-only betting scoreboard. The page and `GET /api/scoreboard` show units, record, and running results. They never return ledger dollar amounts.
 
----
-
-## Name
-
-| Name | Vibe |
-|------|------|
-| **BenjaminBettin** | Personal, repo/domain name - great for you |
-| **Bettin'** | Public app name on the icon - short, memorable, slightly cocky ✓ |
-| UnitLog / EdgeLedger | Generic if you ever productize |
-
-**Recommendation:** keep **BenjaminBettin** as the GitHub repo, ship the phone icon as **Bettin'**.
+The header toggle switches **Units** and **$1,000/u**. The dollar view multiplies units by 1,000 for display. It is not the book balance.
 
 ---
 
-## Features
+## Scoreboard
 
-### Bet logging
-- One-line **quick add** - ML, spread, O/U, team total, parlay (`Prl`)
-- **Parlay paste** - full slip text saved as-is (manual grade)
-- **Compact rows** - date, bet, wager, odds, outcome, P/L
-- **Week pagination** - swipe older/newer weeks, jump to current week
-- **Sort by risk** - highest wager first within each day
-- **Repeat last bet** - one tap to clone wager/odds
+- Hero: net units, record (W-L-P), win %, ROI, total wagered, last synced time
+- Running chart for the full history, with All, YTD, 30D, and 7D
+- Live section when bets are still open
+- Graded feed with search and win / loss / push / void filters
+- Dark, mobile-friendly, no sign-in required to view
 
-### Grading
-- **Auto-grade** - ML, spread, game total, team total via The Odds API
-- **Yellow highlight** - parlays, props, F5, anything auto-grade can't handle
-- Tap outcome pill: Pending → Win → Loss → Push
-
-### Stats
-- **Running total** with settled / W / L / win%
-- **Tap total** → toggle **$ ↔ units** ($10 unit size, rounded)
-- **Daily recaps** - Last 10, Last 5, Yesterday
-- **History tab** - cumulative chart, monthly bars, monthly summary
-- **Prior profit baseline** baked into all-time total (config in `lib/baseline.ts`)
-
-### Account
-- Google Sign-In
-- Per-user bets on Cloudflare D1
-- Optimistic UI - edits feel instant
-
-### Android app
-- Native shell (Capacitor) - home screen icon, splash, status bar
-- Loads live Cloudflare app (most updates = no reinstall)
-- **In-app updater** - checks GitHub Releases for new APK shell
-- Ad + premium placeholders ready (see docs below)
-
----
+Manual bets already in `bet_log` stay on the board. BetUS sync upserts by ticket id and links a matching manual row (same date, stake, and price) instead of inserting a second copy.
 
 ## Stack
 
 | Layer | Tech |
 |-------|------|
 | Web | Next.js 16, React 19, Tailwind 4 |
-| Host | Cloudflare Workers + D1 |
-| Auth | Google OAuth, `jose` sessions |
-| Mobile | Capacitor 8 (Android) |
-| Scores | The Odds API |
+| Host | Cloudflare Workers + D1 (`benjamin-bettin-db`) |
+| Ingest | `POST /api/sync/betus` with `Authorization: Bearer $SYNC_SECRET` |
+| Legacy edits | Google sign-in, still required for mutation routes |
 
----
+## Sync payload
 
-## Quick start (web)
+```bash
+curl -X POST "$APP_URL/api/sync/betus" \
+  -H "Authorization: Bearer $SYNC_SECRET" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "wagers": [{
+      "ticketId": "10001",
+      "placedAt": "2026-12-11T23:10:00Z",
+      "description": "Chiefs -3.5",
+      "sport": "NFL",
+      "betType": "spread",
+      "wager": 40,
+      "odds": "-110",
+      "status": "pending",
+      "potentialWin": 36.36
+    }]
+  }'
+```
+
+`status` is `pending`, `win`, `loss`, `push`, or `void`. Send `netProfit` or `payout` when the ticket grades. The same `ticketId` updates the row in place.
+
+Ledger unit size defaults to 20 and can be overridden with the `UNIT_SIZE` var. That conversion stays on the server.
+
+## Local
 
 ```bash
 npm install
-cp .env.example .env.local # GOOGLE_*, AUTH_SECRET, APP_URL, ODDS_API_KEY
+cp .env.example .env.local
 npm run db:migrate:local
-npm run preview # http://localhost:8787
+npm run preview
 ```
 
-Deploy:
+## Deploy
 
 ```bash
-npm run deploy
-```
-
-Full setup: Google OAuth redirect URIs, Wrangler secrets - see sections below in this file or `.env.example`.
-
----
-
-## Android APK (your phone)
-
-```bash
-npm run mobile:sync
-npm run mobile:open # opens Android Studio
-```
-
-Build APK in Android Studio, or push a tag and GitHub builds it:
-
-```bash
-# bump mobile/release.json versionCode first
-git tag android-v1.0.0-build1
-git push origin android-v1.0.0-build1
-```
-
-📖 **[docs/ANDROID.md](docs/ANDROID.md)** - install, updates, signing 
-📖 **[docs/ADS.md](docs/ADS.md)** - AdMob setup 
-📖 **[docs/PREMIUM.md](docs/PREMIUM.md)** - $9.99 one-time premium via Stripe 
-
----
-
-## Two update channels
-
-| What changed | How users get it |
-|--------------|------------------|
-| UI, bets, auto-grade, stats | `npm run deploy` → instant in browser + app |
-| Native shell, ads SDK, billing | New GitHub Release APK → in-app **Install update** banner |
-
----
-
-## Bet semantics
-
-| Entry | Meaning |
-|-------|---------|
-| `Yankees ML` | Moneyline |
-| `Yankees +1.5` | Spread |
-| `Yankees O9.5` | **Game** total |
-| `Yankees TT O4.5` | **Team** total |
-| `Yankees -1.5, Mets ML, …` | Parlay (manual grade) |
-
----
-
-## American odds P/L
-
-- **Win (+140):** profit = wager × (odds / 100)
-- **Win (-110):** profit = wager / (|odds| / 100)
-- **Loss:** −wager
-- **Push / Pending:** $0
-
----
-
-## Project structure
-
-```
-app/ Next.js routes + API
-components/ UI (BetTracker, charts, mobile shell)
-lib/ bet math, parse, auto-grade, D1, mobile config
-mobile/ Capacitor web fallback + release.json
-plugins/ apk-updater (GitHub in-app updates)
-android/ Capacitor Android project
-docs/ ANDROID, ADS, PREMIUM guides
-migrations/ D1 SQL
-```
-
----
-
-## Deploy to Cloudflare (detail)
-
-### Secrets
-
-```bash
-npx wrangler secret put GOOGLE_CLIENT_ID
-npx wrangler secret put GOOGLE_CLIENT_SECRET
-npx wrangler secret put AUTH_SECRET
-npx wrangler secret put APP_URL
-npx wrangler secret put ODDS_API_KEY
-```
-
-### Migrations
-
-```bash
+npx wrangler secret put SYNC_SECRET
 npm run db:migrate:remote
 npm run deploy
 ```
 
----
+The Worker keeps its D1 and Assets bindings and answers on both the custom domain and workers.dev.
+
+Legacy mutation routes (`POST /api/bets`, grade, settings) stay behind the existing Google session. The public board does not use them.
+
+## Android
+
+The installed shell still loads the workers.dev URL. See [docs/ANDROID.md](docs/ANDROID.md).
 
 ## License
 
-Private - personal bet tracker.
+Private.

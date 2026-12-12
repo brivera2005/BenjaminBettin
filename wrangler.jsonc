@@ -4,6 +4,22 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-06-18",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "benjaminbettin.edgerushodds.com",
+      "custom_domain": true
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "UNIT_SIZE": "20"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
