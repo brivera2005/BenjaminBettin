@@ -5,7 +5,7 @@
 
 Public, read-only betting scoreboard. The page and `GET /api/scoreboard` show units, record, and running results. They never return ledger dollar amounts.
 
-The header toggle switches **Units** and **$1,000/u**. The dollar view multiplies units by 1,000 for display. It is not the book balance.
+The header toggle switches **Units**, **$10/u**, **$100/u**, and **$1,000/u**. Dollar views multiply units by that amount for display. They are not the book balance.
 
 ---
 
@@ -13,7 +13,7 @@ The header toggle switches **Units** and **$1,000/u**. The dollar view multiplie
 
 - Hero: net units, record (W-L-P), win %, ROI, total wagered, last synced time
 - Running chart for the full history, with All, YTD, 30D, and 7D
-- Live section when bets are still open
+- Live section for open straight, parlay, and teaser tickets. Futures stay in the record and running total, and are left off the ticket list.
 - Graded feed with search and win / loss / push / void filters
 - Dark, mobile-friendly, no sign-in required to view
 

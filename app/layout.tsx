@@ -25,13 +25,20 @@ export const metadata: Metadata = {
     url: CUSTOM_DOMAIN_URL,
     siteName: "Benjamin Bettin'",
     type: 'website',
+    images: [{ url: '/brand/og.png', width: 512, height: 512, alt: "Benjamin Bettin'" }],
+  },
+  twitter: {
+    card: 'summary',
+    title: "Benjamin Bettin'",
+    description: 'Live betting scoreboard.',
+    images: ['/brand/og.png'],
   },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#05070b',
+  themeColor: '#06070b',
 };
 
 export default function RootLayout({

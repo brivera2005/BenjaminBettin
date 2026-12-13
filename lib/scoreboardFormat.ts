@@ -1,7 +1,11 @@
 import type { ChartRange, DisplayScale, PublicPoint } from './scoreboardTypes';
 
-/** Fun display multiplier. This is not the ledger unit size. */
-export const FUN_DOLLARS_PER_UNIT = 1000;
+/** Display multipliers. These are not the ledger unit size. */
+export const DISPLAY_MULTIPLIER: Record<Exclude<DisplayScale, 'units'>, number> = {
+  '10': 10,
+  '100': 100,
+  '1000': 1000,
+};
 export const DISPLAY_SCALE_KEY = 'bb-display-scale';
 
 export function round1(value: number): number {
@@ -57,7 +61,7 @@ export function rangeChange(points: PublicPoint[]): number | null {
   if (points.length === 0) return null;
   const first = points[0];
   const last = points[points.length - 1];
-  return round2(last.cumulativeUnits - (first.cumulativeUnits - first.dayUnits));
+  return round2(last.cumulativeUnits - first.cumulativeUnits);
 }
 
 export function formatOdds(odds: string): string {
@@ -105,14 +109,19 @@ export function formatNet(units: number, scale: DisplayScale): string {
   const sign = safe > 0 ? '+' : safe < 0 ? '-' : '';
   const abs = Math.abs(safe);
   if (scale === 'units') return `${sign}${abs.toFixed(2)}u`;
-  const body = currency(Math.round(abs * FUN_DOLLARS_PER_UNIT));
+  const body = currency(Math.round(abs * DISPLAY_MULTIPLIER[scale]));
   return sign ? `${sign}${body}` : body;
 }
 
 export function formatStake(units: number, scale: DisplayScale): string {
   const abs = Math.abs(Number.isFinite(units) ? units : 0);
   if (scale === 'units') return `${abs.toFixed(2)}u`;
-  return currency(Math.round(abs * FUN_DOLLARS_PER_UNIT));
+  return currency(Math.round(abs * DISPLAY_MULTIPLIER[scale]));
+}
+
+export function scaleCaption(scale: DisplayScale): string {
+  if (scale === 'units') return 'All-time net';
+  return `$${DISPLAY_MULTIPLIER[scale].toLocaleString('en-US')} per unit`;
 }
 
 export function formatPct(value: number | null, signed = false): string {
@@ -127,7 +136,7 @@ export function formatRecord(wins: number, losses: number, pushes: number): stri
 }
 
 export function toneClass(value: number): string {
-  if (value > 0) return 'text-emerald-300';
-  if (value < 0) return 'text-rose-300';
+  if (value > 0) return 'text-[#7dffa8]';
+  if (value < 0) return 'text-[#ff8fa3]';
   return 'text-stone-100';
 }

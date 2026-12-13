@@ -1,8 +1,10 @@
 import { calculateBetResult } from './betMath';
+import { isFuturesBet } from './futures';
 import type { LedgerBet } from './ledger';
 import { assertPublicUnitsOnly } from './publicGuard';
 import { formatIsoDateNY, round1, round2 } from './scoreboardFormat';
-import type { PublicBet, PublicScoreboard, PublicSource, PublicStats } from './scoreboardTypes';
+import type { PublicBet, PublicPoint, PublicScoreboard, PublicSource, PublicStats } from './scoreboardTypes';
+import { resolveYearStartUnits } from './yearStartUnits';
 
 export interface ScoreboardSync {
   lastSyncedAt: string | null;
@@ -20,7 +22,8 @@ export function buildScoreboard(
   bets: LedgerBet[],
   unitSize: number,
   sync: ScoreboardSync | null,
-  now = new Date()
+  now = new Date(),
+  yearStartUnits = resolveYearStartUnits(undefined)
 ): PublicScoreboard {
   const size = unitSize > 0 ? unitSize : 1;
   let wins = 0;
@@ -48,26 +51,32 @@ export function buildScoreboard(
   }
 
   const decided = wins + losses;
+  const trackedProfit = profitDollars + yearStartUnits * size;
   const stats: PublicStats = {
-    netUnits: round2(profitDollars / size),
+    netUnits: round2(trackedProfit / size),
     wins,
     losses,
     pushes,
     voids,
     pending,
     winPct: decided > 0 ? round1((wins / decided) * 100) : null,
-    roiPct: wageredDollars > 0 ? round1((profitDollars / wageredDollars) * 100) : null,
+    roiPct: wageredDollars > 0 ? round1((trackedProfit / wageredDollars) * 100) : null,
     wageredUnits: round2(wageredDollars / size),
   };
 
+  const asOf = formatIsoDateNY(now);
   const board: PublicScoreboard = {
     ready: true,
-    asOf: formatIsoDateNY(now),
+    asOf,
     lastSyncedAt: sync?.lastSyncedAt ?? null,
     stats,
-    series: buildSeries(bets, size),
-    pending: newest(bets.filter((bet) => bet.outcome === 'pending')).map((bet) => toPublic(bet, size)),
-    graded: newest(bets.filter((bet) => bet.outcome !== 'pending')).map((bet) => toPublic(bet, size)),
+    series: applyYearStart(buildSeries(bets, size), yearStartUnits, asOf),
+    pending: newest(bets.filter((bet) => bet.outcome === 'pending' && !isFuturesBet(bet))).map((bet) =>
+      toPublic(bet, size)
+    ),
+    graded: newest(bets.filter((bet) => bet.outcome !== 'pending' && !isFuturesBet(bet))).map((bet) =>
+      toPublic(bet, size)
+    ),
   };
   assertPublicUnitsOnly(board);
   return board;
@@ -93,6 +102,32 @@ export function emptyScoreboard(now = new Date()): PublicScoreboard {
     pending: [],
     graded: [],
   };
+}
+
+function applyYearStart(points: PublicPoint[], opening: number, asOf: string): PublicPoint[] {
+  const lift = round2(opening);
+  if (!lift) return points;
+  const yearStart = `${asOf.slice(0, 4)}-01-01`;
+  const prior = [...points].reverse().find((point) => point.date < yearStart);
+  const base = prior?.cumulativeUnits ?? 0;
+  const lifted = points.map((point) =>
+    point.date < yearStart ? point : { ...point, cumulativeUnits: round2(point.cumulativeUnits + lift) }
+  );
+  if (lifted.some((point) => point.date === yearStart)) {
+    return lifted.map((point) =>
+      point.date === yearStart ? { ...point, dayUnits: round2(point.dayUnits + lift) } : point
+    );
+  }
+  const anchor: PublicPoint = {
+    date: yearStart,
+    dayUnits: lift,
+    cumulativeUnits: round2(base + lift),
+  };
+  return [
+    ...lifted.filter((point) => point.date < yearStart),
+    anchor,
+    ...lifted.filter((point) => point.date > yearStart),
+  ];
 }
 
 function buildSeries(bets: LedgerBet[], unitSize: number) {

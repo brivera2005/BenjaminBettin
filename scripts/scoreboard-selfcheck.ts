@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { UNIT_SIZE } from '../lib/betMath';
 import { planBetusSync } from '../lib/betusSync';
 import { buildScoreboard } from '../lib/scoreboardBuild';
+import { splitAtZero } from '../lib/chartSplit';
 import {
+  DISPLAY_MULTIPLIER,
   filterSeries,
   formatNet,
   formatStake,
-  FUN_DOLLARS_PER_UNIT,
+  rangeChange,
 } from '../lib/scoreboardFormat';
 import type { LedgerBet } from '../lib/ledger';
 import { bearerMatchesSecret } from '../lib/secretMatch';
@@ -34,13 +36,19 @@ function ledger(partial: Partial<LedgerBet> & Pick<LedgerBet, 'id' | 'bet_date' 
 function main() {
   assert.equal(DEFAULT_UNIT_SIZE, 20);
   assert.equal(UNIT_SIZE, 20);
-  assert.equal(FUN_DOLLARS_PER_UNIT, 1000);
+  assert.equal(DISPLAY_MULTIPLIER['10'], 10);
+  assert.equal(DISPLAY_MULTIPLIER['100'], 100);
+  assert.equal(DISPLAY_MULTIPLIER['1000'], 1000);
   assert.equal(formatNet(14.25, 'units'), '+14.25u');
   assert.equal(formatNet(-2.1, 'units'), '-2.10u');
   assert.equal(formatStake(1.5, 'units'), '1.50u');
-  assert.equal(formatNet(14.25, 'fun'), '+$14,250');
-  assert.equal(formatNet(2.1, 'fun'), '+$2,100');
-  assert.equal(formatStake(1.5, 'fun'), '$1,500');
+  assert.equal(formatNet(14.25, '10'), '+$143');
+  assert.equal(formatNet(2.1, '100'), '+$210');
+  assert.equal(formatNet(14.25, '1000'), '+$14,250');
+  assert.equal(formatNet(2.1, '1000'), '+$2,100');
+  assert.equal(formatStake(1.5, '10'), '$15');
+  assert.equal(formatStake(1.5, '100'), '$150');
+  assert.equal(formatStake(1.5, '1000'), '$1,500');
 
   const board = buildScoreboard(
     [
@@ -81,8 +89,11 @@ function main() {
   );
 
   assert.equal(board.ready, true);
-  assert.equal(board.stats.netUnits, 14.27);
+  assert.equal(board.stats.netUnits, 114.27);
   assert.equal(board.stats.wageredUnits, 29.5);
+  assert.equal(board.series[0]?.date, '2026-01-01');
+  assert.equal(board.series[0]?.cumulativeUnits, 100);
+  assert.equal(board.series[board.series.length - 1]?.cumulativeUnits, 114.27);
   assert.equal(board.stats.wins, 1);
   assert.equal(board.stats.pushes, 1);
   assert.equal(board.stats.voids, 1);
@@ -91,6 +102,7 @@ function main() {
   assert.equal(board.pending[0].potentialUnits, 0.91);
   assert.equal(board.graded.some((bet) => bet.status === 'void'), true);
   const payload = JSON.stringify(board);
+  assert.equal(/opening|offset|baseline|yearStart/i.test(payload), false);
   for (const token of FORBIDDEN) {
     assert.equal(payload.includes(token), false, `leaked ${token}`);
   }
@@ -194,10 +206,134 @@ function main() {
       }),
     ],
     20,
-    { lastSyncedAt: '2026-12-12T05:00:00.000Z' }
+    { lastSyncedAt: '2026-12-12T05:00:00.000Z' },
+    new Date('2026-12-12T15:00:00.000Z')
   );
-  assert.equal(lossBoard.stats.netUnits, -2);
+  assert.equal(lossBoard.stats.netUnits, 98);
   assert.equal(lossBoard.graded[0].netUnits, -2);
+  assert.equal(lossBoard.series[0]?.cumulativeUnits, 100);
+  assert.equal(lossBoard.series[1]?.cumulativeUnits, 98);
+  assert.equal(rangeChange(lossBoard.series), -2);
+
+  const tracked = buildScoreboard(
+    [
+      ledger({
+        id: 'live',
+        bet_date: '2026-12-01',
+        wager: 20,
+        outcome: 'pending',
+        bet: 'Chiefs -3',
+        bet_type: 'Straight',
+      }),
+      ledger({
+        id: 'fut-open',
+        bet_date: '2026-12-02',
+        wager: 40,
+        outcome: 'pending',
+        bet: 'Football Futures NFL Super Bowl',
+        bet_type: 'Future/Prop',
+      }),
+      ledger({
+        id: 'fut-copy',
+        bet_date: '2026-12-03',
+        wager: 20,
+        outcome: 'pending',
+        bet: 'Basketball Futures NBA title',
+        bet_type: null,
+      }),
+      ledger({
+        id: 'fut-win',
+        bet_date: '2026-08-01',
+        wager: 20,
+        outcome: 'win',
+        net_profit: 40,
+        bet: 'Baseball Futures MLB World Series',
+        bet_type: 'Future/Prop',
+      }),
+      ledger({
+        id: 'straight-win',
+        bet_date: '2026-08-02',
+        wager: 20,
+        outcome: 'win',
+        net_profit: 20,
+        bet: 'Packers ML',
+        bet_type: 'Straight',
+      }),
+    ],
+    20,
+    null,
+    new Date('2026-12-12T15:00:00.000Z')
+  );
+  assert.equal(tracked.pending.length, 1);
+  assert.equal(tracked.pending[0].description, 'Chiefs -3');
+  assert.equal(tracked.graded.length, 1);
+  assert.equal(tracked.graded[0].description, 'Packers ML');
+  assert.equal(tracked.stats.pending, 3);
+  assert.equal(tracked.stats.wins, 2);
+  assert.equal(tracked.stats.netUnits, 103);
+  assert.equal(tracked.series[tracked.series.length - 1]?.cumulativeUnits, 103);
+  const trackedPayload = JSON.stringify(tracked);
+  assert.equal(trackedPayload.includes('Future'), false);
+  assert.equal(trackedPayload.includes('Super Bowl'), false);
+  assert.equal(/opening|offset|baseline|yearStart/i.test(trackedPayload), false);
+
+  const kept = planBetusSync(
+    [],
+    [
+      {
+        ticketId: 'F1',
+        date: '2026-08-01',
+        description: 'Football Futures NFL Super Bowl',
+        betType: 'Future/Prop',
+        wager: 50,
+        odds: '+800',
+        status: 'pending',
+      },
+    ]
+  );
+  assert.equal(kept.inserted, 1);
+  assert.equal(kept.skipped, 0);
+  assert.equal(kept.actions[0].type, 'insert');
+  if (kept.actions[0].type === 'insert') assert.equal(kept.actions[0].wager.betType, 'Future/Prop');
+
+  const above = splitAtZero([
+    { x: 0, value: 4 },
+    { x: 10, value: 6 },
+  ]);
+  assert.equal(above.length, 1);
+  assert.equal(above[0].positive, true);
+
+  const cross = splitAtZero([
+    { x: 0, value: -2 },
+    { x: 10, value: 2 },
+  ]);
+  assert.equal(cross.length, 2);
+  assert.equal(cross[0].positive, false);
+  assert.equal(cross[0].points[cross[0].points.length - 1].value, 0);
+  assert.equal(cross[0].points[cross[0].points.length - 1].x, 5);
+  assert.equal(cross[1].positive, true);
+  assert.equal(cross[1].points[0].value, 0);
+  assert.equal(cross[1].points[1].value, 2);
+
+  const down = splitAtZero([
+    { x: 0, value: 2 },
+    { x: 6, value: -4 },
+  ]);
+  assert.equal(down.length, 2);
+  assert.equal(down[0].positive, true);
+  assert.equal(down[0].points[1].value, 0);
+  assert.equal(down[0].points[1].x, 2);
+  assert.equal(down[1].positive, false);
+
+  const touch = splitAtZero([
+    { x: 0, value: 1 },
+    { x: 2, value: 0 },
+    { x: 4, value: -1 },
+  ]);
+  assert.equal(touch.length, 2);
+  assert.equal(touch[0].positive, true);
+  assert.equal(touch[1].positive, false);
+  assert.equal(touch[1].points[0].value, 0);
 
   const ytd = filterSeries(
     [
