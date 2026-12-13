@@ -21,6 +21,7 @@ import type { ChartRange, DisplayScale, PublicBet, PublicScoreboard, PublicStatu
 import { cn } from '@/lib/utils';
 
 const RANGES: ChartRange[] = ['ALL', 'YTD', '30D', '7D'];
+const GRADED_PAGE_SIZE = 25;
 const SCALES: Array<{ id: DisplayScale; label: string }> = [
   { id: 'units', label: 'Units' },
   { id: '10', label: '$10/u' },
@@ -120,6 +121,7 @@ export function Scoreboard({ initial }: { initial: PublicScoreboard }) {
   const [range, setRange] = useState<ChartRange>('ALL');
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<(typeof FILTERS)[number]['id']>('all');
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     let cancelled = false;
@@ -159,6 +161,14 @@ export function Scoreboard({ initial }: { initial: PublicScoreboard }) {
       return haystack.includes(needle);
     });
   }, [data.graded, needle, status]);
+  const pageCount = Math.max(1, Math.ceil(history.length / GRADED_PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pageStart = history.length === 0 ? 0 : (currentPage - 1) * GRADED_PAGE_SIZE;
+  const visibleHistory = history.slice(pageStart, pageStart + GRADED_PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [needle, status]);
 
   const stats = data.stats;
 
@@ -368,7 +378,7 @@ export function Scoreboard({ initial }: { initial: PublicScoreboard }) {
             ) : (
               <>
                 <ul className="space-y-2 md:hidden">
-                  {history.map((bet) => {
+                  {visibleHistory.map((bet) => {
                     const tone = resultTone(bet.status);
                     return (
                       <li
@@ -419,7 +429,7 @@ export function Scoreboard({ initial }: { initial: PublicScoreboard }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {history.map((bet) => {
+                      {visibleHistory.map((bet) => {
                         const tone = resultTone(bet.status);
                         return (
                           <tr key={bet.id} className={cn('border-t border-white/[0.04] transition-colors', tone.row)}>
@@ -454,6 +464,31 @@ export function Scoreboard({ initial }: { initial: PublicScoreboard }) {
                       })}
                     </tbody>
                   </table>
+                </div>
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-[11px] tabular-nums text-stone-500">
+                    Showing {pageStart + 1}-{pageStart + visibleHistory.length} of {history.length}
+                    <span className="mx-2 text-stone-700">·</span>
+                    Page {currentPage} of {pageCount}
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPage(currentPage - 1)}
+                      disabled={currentPage <= 1}
+                      className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[11px] font-semibold text-stone-200 transition hover:border-[#05f7e1]/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#05f7e1]/70 disabled:pointer-events-none disabled:opacity-35"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPage(currentPage + 1)}
+                      disabled={currentPage >= pageCount}
+                      className="rounded-full border border-[#9b4dff]/40 bg-[#9b4dff]/15 px-3 py-1.5 text-[11px] font-semibold text-[#e9ddff] transition hover:border-[#05f7e1]/50 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#05f7e1]/70 disabled:pointer-events-none disabled:opacity-35"
+                    >
+                      Next
+                    </button>
+                  </div>
                 </div>
               </>
             )}

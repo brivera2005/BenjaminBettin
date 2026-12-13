@@ -24,7 +24,7 @@ function ledger(partial: Partial<LedgerBet> & Pick<LedgerBet, 'id' | 'bet_date' 
     created_at: `${partial.bet_date}T12:00:00.000Z`,
     updated_at: `${partial.bet_date}T12:00:00.000Z`,
     external_id: null,
-    source: 'manual',
+    source: 'betus',
     sport: null,
     bet_type: null,
     potential_win: null,
@@ -82,6 +82,15 @@ function main() {
         outcome: 'push',
         odds: '-110',
       }),
+      ledger({
+        id: 'old-manual',
+        bet_date: '2026-06-15',
+        wager: 80,
+        outcome: 'win',
+        net_profit: 80,
+        bet: 'Old manual sheet',
+        source: 'manual',
+      }),
     ],
     20,
     null,
@@ -107,6 +116,7 @@ function main() {
   }
   assert.equal(payload.includes('570'), false);
   assert.equal(payload.includes('285'), false);
+  assert.equal(payload.includes('Old manual sheet'), false);
 
   const manual = {
     id: 'm1',
