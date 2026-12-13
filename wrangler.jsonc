@@ -18,7 +18,8 @@
     }
   },
   "vars": {
-    "UNIT_SIZE": "20"
+    "UNIT_SIZE": "20",
+    "YEAR_START_UNITS": "100"
   },
   "assets": {
     "directory": ".open-next/assets",

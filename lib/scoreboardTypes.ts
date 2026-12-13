@@ -1,6 +1,6 @@
 export type PublicStatus = 'pending' | 'win' | 'loss' | 'push' | 'void';
 export type PublicSource = 'manual' | 'betus';
-export type DisplayScale = 'units' | 'fun';
+export type DisplayScale = 'units' | '10' | '100' | '1000';
 export type ChartRange = 'ALL' | 'YTD' | '30D' | '7D';
 
 /** Public bet. Stakes and results are units, never ledger dollars. */
