@@ -26,6 +26,7 @@ export function buildScoreboard(
   yearStartUnits = resolveYearStartUnits(undefined)
 ): PublicScoreboard {
   const size = unitSize > 0 ? unitSize : 1;
+  const book = bets.filter(isBetusRecord);
   let wins = 0;
   let losses = 0;
   let pushes = 0;
@@ -34,7 +35,7 @@ export function buildScoreboard(
   let profitDollars = 0;
   let wageredDollars = 0;
 
-  for (const bet of bets) {
+  for (const bet of book) {
     if (bet.outcome === 'pending') {
       pending += 1;
       continue;
@@ -70,11 +71,11 @@ export function buildScoreboard(
     asOf,
     lastSyncedAt: sync?.lastSyncedAt ?? null,
     stats,
-    series: applyYearStart(buildSeries(bets, size), yearStartUnits),
-    pending: newest(bets.filter((bet) => bet.outcome === 'pending' && !isFuturesBet(bet))).map((bet) =>
+    series: applyYearStart(buildSeries(book, size), yearStartUnits),
+    pending: newest(book.filter((bet) => bet.outcome === 'pending' && !isFuturesBet(bet))).map((bet) =>
       toPublic(bet, size)
     ),
-    graded: newest(bets.filter((bet) => bet.outcome !== 'pending' && !isFuturesBet(bet))).map((bet) =>
+    graded: newest(book.filter((bet) => bet.outcome !== 'pending' && !isFuturesBet(bet))).map((bet) =>
       toPublic(bet, size)
     ),
   };
@@ -102,6 +103,10 @@ export function emptyScoreboard(now = new Date()): PublicScoreboard {
     pending: [],
     graded: [],
   };
+}
+
+function isBetusRecord(bet: Pick<LedgerBet, 'source'>): boolean {
+  return (bet.source ?? '').trim().toLowerCase() === 'betus';
 }
 
 /** First date drawn on the public chart. Earlier settled days stay in the totals. */

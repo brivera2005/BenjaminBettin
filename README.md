@@ -17,7 +17,7 @@ The header toggle switches **Units**, **$10/u**, **$100/u**, and **$1,000/u**. D
 - Graded feed with search and win / loss / push / void filters
 - Dark, mobile-friendly, no sign-in required to view
 
-Manual bets already in `bet_log` stay on the board. BetUS sync upserts by ticket id and links a matching manual row (same date, stake, and price) instead of inserting a second copy.
+The public board shows BetUS rows only. Older manual rows stay in `bet_log` and are not deleted. BetUS sync upserts by ticket id and links a matching manual row (same date, stake, and price) instead of inserting a second copy. Once linked, that row is BetUS and appears on the board.
 
 ## Stack
 
