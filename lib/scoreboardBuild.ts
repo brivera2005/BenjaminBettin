@@ -70,7 +70,7 @@ export function buildScoreboard(
     asOf,
     lastSyncedAt: sync?.lastSyncedAt ?? null,
     stats,
-    series: applyYearStart(buildSeries(bets, size), yearStartUnits, asOf),
+    series: applyYearStart(buildSeries(bets, size), yearStartUnits),
     pending: newest(bets.filter((bet) => bet.outcome === 'pending' && !isFuturesBet(bet))).map((bet) =>
       toPublic(bet, size)
     ),
@@ -104,30 +104,16 @@ export function emptyScoreboard(now = new Date()): PublicScoreboard {
   };
 }
 
-function applyYearStart(points: PublicPoint[], opening: number, asOf: string): PublicPoint[] {
+/** First date drawn on the public chart. Earlier settled days stay in the totals. */
+const CHART_FROM = '2026-08-01';
+
+function applyYearStart(points: PublicPoint[], opening: number): PublicPoint[] {
   const lift = round2(opening);
-  if (!lift) return points;
-  const yearStart = `${asOf.slice(0, 4)}-01-01`;
-  const prior = [...points].reverse().find((point) => point.date < yearStart);
-  const base = prior?.cumulativeUnits ?? 0;
-  const lifted = points.map((point) =>
-    point.date < yearStart ? point : { ...point, cumulativeUnits: round2(point.cumulativeUnits + lift) }
-  );
-  if (lifted.some((point) => point.date === yearStart)) {
-    return lifted.map((point) =>
-      point.date === yearStart ? { ...point, dayUnits: round2(point.dayUnits + lift) } : point
+  return points
+    .filter((point) => point.date >= CHART_FROM)
+    .map((point) =>
+      lift ? { ...point, cumulativeUnits: round2(point.cumulativeUnits + lift) } : point
     );
-  }
-  const anchor: PublicPoint = {
-    date: yearStart,
-    dayUnits: lift,
-    cumulativeUnits: round2(base + lift),
-  };
-  return [
-    ...lifted.filter((point) => point.date < yearStart),
-    anchor,
-    ...lifted.filter((point) => point.date > yearStart),
-  ];
 }
 
 function buildSeries(bets: LedgerBet[], unitSize: number) {

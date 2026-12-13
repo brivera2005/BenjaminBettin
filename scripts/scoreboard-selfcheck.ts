@@ -91,9 +91,8 @@ function main() {
   assert.equal(board.ready, true);
   assert.equal(board.stats.netUnits, 114.27);
   assert.equal(board.stats.wageredUnits, 29.5);
-  assert.equal(board.series[0]?.date, '2026-01-01');
-  assert.equal(board.series[0]?.cumulativeUnits, 100);
-  assert.equal(board.series[board.series.length - 1]?.cumulativeUnits, 114.27);
+  assert.equal(board.series.length, 0);
+  assert.equal(JSON.stringify(board.series).includes('2026-01-01'), false);
   assert.equal(board.stats.wins, 1);
   assert.equal(board.stats.pushes, 1);
   assert.equal(board.stats.voids, 1);
@@ -211,9 +210,40 @@ function main() {
   );
   assert.equal(lossBoard.stats.netUnits, 98);
   assert.equal(lossBoard.graded[0].netUnits, -2);
-  assert.equal(lossBoard.series[0]?.cumulativeUnits, 100);
-  assert.equal(lossBoard.series[1]?.cumulativeUnits, 98);
-  assert.equal(rangeChange(lossBoard.series), -2);
+  assert.equal(lossBoard.series.length, 0);
+  assert.equal(rangeChange(lossBoard.series), null);
+
+  const carried = buildScoreboard(
+    [
+      ledger({
+        id: 'june',
+        bet_date: '2026-06-20',
+        wager: 40,
+        outcome: 'win',
+        net_profit: 40,
+        bet: 'June win',
+      }),
+      ledger({
+        id: 'aug',
+        bet_date: '2026-08-03',
+        wager: 20,
+        outcome: 'loss',
+        net_profit: -20,
+        bet: 'August loss',
+      }),
+    ],
+    20,
+    null,
+    new Date('2026-12-12T15:00:00.000Z')
+  );
+  assert.equal(carried.stats.netUnits, 101);
+  assert.equal(carried.graded.length, 2);
+  assert.equal(carried.series.length, 1);
+  assert.equal(carried.series[0].date, '2026-08-03');
+  assert.equal(carried.series[0].dayUnits, -1);
+  assert.equal(carried.series[0].cumulativeUnits, 101);
+  assert.equal(JSON.stringify(carried).includes('2026-01-01'), false);
+  assert.equal(JSON.stringify(carried).includes('2026-06-20'), true);
 
   const tracked = buildScoreboard(
     [
@@ -271,7 +301,12 @@ function main() {
   assert.equal(tracked.stats.pending, 3);
   assert.equal(tracked.stats.wins, 2);
   assert.equal(tracked.stats.netUnits, 103);
+  assert.equal(tracked.series[0]?.date, '2026-08-01');
+  assert.equal(tracked.series[0]?.dayUnits, 2);
+  assert.equal(tracked.series[0]?.cumulativeUnits, 102);
   assert.equal(tracked.series[tracked.series.length - 1]?.cumulativeUnits, 103);
+  assert.equal(tracked.series.some((point) => point.date < '2026-08-01'), false);
+  assert.equal(JSON.stringify(tracked.series).includes('2026-01-01'), false);
   const trackedPayload = JSON.stringify(tracked);
   assert.equal(trackedPayload.includes('Future'), false);
   assert.equal(trackedPayload.includes('Super Bowl'), false);

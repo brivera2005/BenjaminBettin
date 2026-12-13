@@ -170,12 +170,13 @@ export function Scoreboard({ initial }: { initial: PublicScoreboard }) {
             <Image
               src="/brand/mark.png"
               alt=""
-              width={512}
-              height={512}
+              width={640}
+              height={640}
               priority
               unoptimized
               draggable={false}
-              className="h-14 w-14 shrink-0 select-none sm:h-16 sm:w-16"
+              className="h-auto w-28 max-w-none shrink-0 object-contain sm:w-36"
+              style={{ objectFit: 'contain', overflow: 'visible', height: 'auto' }}
             />
             <div className="min-w-0 leading-none">
               <p className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.28em] text-[#c4b5fd] sm:text-[10px] sm:tracking-[0.34em]">
